@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Paso a Paso: Álgebra</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f2f2f2;
+      padding: 20px;
+      max-width: 600px;
+      margin: auto;
+      text-align: center;
+    }
+    .card {
+      background-color: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      padding: 20px;
+      margin-top: 20px;
+    }
+    button {
+      margin: 10px 5px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .feedback {
+      margin-top: 15px;
+      font-weight: bold;
+    }
+    #main-game {
+      display: none;
+    }
+    #start-screen img {
+      max-width: 100%;
+      border-radius: 10px;
+    }
+    #correct-gif {
+      display: none;
+      width: 200px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="start-screen">
+    <h1>DANIELITO ESTUDIANDO</h1>
+    <img src="danielito.jpg" alt="Danielito estudiando">
+    <br>
+    <button onclick="iniciarJuego()">Comenzar</button>
+  </div>
+
+  <div id="main-game" class="card">
+    <div id="equation"></div>
+    <div id="step-prompt"></div>
+    <div id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <img id="correct-gif" src="happy.gif" alt="Correcto!">
+  </div>
+
+  <script src="patrones.js"></script>
+  <script>
+    let estado = {};
+    let paso = 1;
+
+    function iniciarJuego() {
+      document.getElementById("start-screen").style.display = "none";
+      document.getElementById("main-game").style.display = "block";
+      generarProblema();
+    }
+
+    function generarProblema() {
+      paso = 1;
+      const patron = patrones[Math.floor(Math.random() * patrones.length)];
+      estado = patron.generar();
+      estado.tipo = patron.nombre;
+      mostrarPaso();
+    }
+
+    function mostrarEcuacion() {
+      return estado.render(estado);
+    }
+
+    function mostrarPaso() {
+      const eq = document.getElementById("equation");
+      const prompt = document.getElementById("step-prompt");
+      const options = document.getElementById("options");
+      const feedback = document.getElementById("feedback");
+      const gif = document.getElementById("correct-gif");
+
+      feedback.innerText = "";
+      gif.style.display = "none";
+
+      eq.innerText = `Ecuación: ${mostrarEcuacion()}`;
+
+      if (paso <= estado.pasos.length) {
+        prompt.innerText = `Paso ${paso}: ¿Qué haces ahora?`;
+        const correcta = estado.pasos[paso - 1];
+        const distractores = generarDistractores(correcta.accion);
+
+        const opciones = mezclarOpciones([correcta.accion, ...distractores]);
+        options.innerHTML = opciones.map((texto) =>
+          `<button onclick="verificar('${texto}')">${texto}</button>`
+        ).join("");
+
+        estado.opcionCorrecta = correcta;
+      } else {
+        prompt.innerText = "¡Bien hecho! Has resuelto la ecuación.";
+        eq.innerText = `Solución: x = ${estado.solucion} ✨`;
+        options.innerHTML = `<button onclick="generarProblema()">Nuevo problema</button>`;
+      }
+    }
+
+    function verificar(eleccion) {
+      const feedback = document.getElementById("feedback");
+      const gif = document.getElementById("correct-gif");
+
+      if (eleccion === estado.opcionCorrecta.accion) {
+        feedback.innerText = "✅ Correcto";
+        gif.style.display = "inline";
+
+        estado.opcionCorrecta.actualizar(estado);
+        paso++;
+
+        setTimeout(() => {
+          gif.style.display = "none";
+          mostrarPaso();
+        }, 3000);
+      } else {
+        feedback.innerText = "❌ Incorrecto. Intenta otro paso.";
+      }
+    }
+
+    function generarDistractores(correcta) {
+      const acciones = [
+        "Sumar 2 a ambos lados",
+        "Multiplicar ambos lados por 3",
+        "Restar 10 a ambos lados",
+        "Dividir ambos lados por 5",
+        "Sumar 7 a ambos lados",
+        "Multiplicar ambos lados por x",
+        "Pasar todo al otro lado",
+        "Dividir ambos lados por x"
+      ];
+      return acciones.filter(a => a !== correcta).slice(0, 2);
+    }
+
+    function mezclarOpciones(arr) {
+      return arr.sort(() => Math.random() - 0.5);
+    }
+  </script>
+</body>
+</html>
